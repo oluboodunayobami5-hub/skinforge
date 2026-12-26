@@ -1,117 +1,41 @@
-import { useMemo, useState } from 'react'
-import { ArrowUpRight, ChevronDown, CircleHelp, Download, Layers3, Ruler, ScanLine, ShieldCheck, Sparkles, WandSparkles } from 'lucide-react'
+import { useRef, useState } from 'react'
+import { ArrowDownToLine, ArrowRight, Check, Download, ImagePlus, Layers3, Move3D, Play, RotateCcw, ScanLine, Sparkles, WandSparkles } from 'lucide-react'
 
-type Unit = 'mm' | 'cm'
-type Surface = 'lid' | 'palmrest' | 'bottom'
-const toMm = (v: number, unit: Unit) => unit === 'cm' ? v * 10 : v
-const fmt = (n: number) => Number.isInteger(n) ? String(n) : n.toFixed(1)
-
-function App() {
-  const [brand, setBrand] = useState('Other / not listed')
-  const [model, setModel] = useState('')
-  const [unit, setUnit] = useState<Unit>('mm')
-  const [width, setWidth] = useState('')
-  const [depth, setDepth] = useState('')
-  const [radius, setRadius] = useState('8')
-  const [surface, setSurface] = useState<Surface>('lid')
-  const [generated, setGenerated] = useState(false)
-  const [error, setError] = useState('')
-
-  const dims = useMemo(() => {
-    const w = toMm(Number(width), unit)
-    const h = toMm(Number(depth), unit)
-    const r = toMm(Number(radius || 0), unit)
-    if (!Number.isFinite(w) || !Number.isFinite(h) || w <= 0 || h <= 0) return null
-    return { w, h, r: Math.max(0, Math.min(r, Math.min(w, h) / 2)) }
-  }, [width, depth, radius, unit])
-
-  const generate = () => {
-    if (!dims) { setError('Enter a valid width and depth to generate your template.'); setGenerated(false); return }
-    if (dims.w > 600 || dims.h > 600) { setError('Check your units: dimensions above 600 mm are unusual for a laptop panel.'); setGenerated(false); return }
-    setError('')
-    setGenerated(true)
-  }
-
-  const exportSvg = () => {
-    if (!dims) return
-    const pad = 20
-    const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${dims.w + pad * 2}mm" height="${dims.h + pad * 2}mm" viewBox="0 0 ${dims.w + pad * 2} ${dims.h + pad * 2}"><title>SkinForge ${surface} outline — ${dims.w} × ${dims.h} mm</title><rect x="${pad}" y="${pad}" width="${dims.w}" height="${dims.h}" rx="${dims.r}" ry="${dims.r}" fill="none" stroke="#111" stroke-width=".25"/><text x="${pad}" y="${dims.h + pad + 12}" font-family="Arial" font-size="4">SKINFORGE • ${surface.toUpperCase()} • ${dims.w} × ${dims.h} mm</text></svg>`
-    const url = URL.createObjectURL(new Blob([svg], { type: 'image/svg+xml' }))
-    const a = document.createElement('a')
-    a.href = url
-    a.download = `skinforge-${surface}-${dims.w}x${dims.h}mm.svg`
-    a.click()
-    URL.revokeObjectURL(url)
-  }
-
-  const printTemplate = () => {
-    if (!dims) return
-    const win = window.open('', '_blank', 'width=900,height=700')
-    if (!win) { setError('Allow pop-ups to open the print view.'); return }
-    win.document.write(`<html><head><title>SkinForge print template</title><style>@page{margin:12mm}body{font:12px Arial;color:#111}svg{max-width:100%;height:auto}</style></head><body><h2>SkinForge — ${surface} template</h2><p>Target size: ${dims.w} × ${dims.h} mm. Print at 100% / Actual size; disable Fit to page.</p><svg xmlns="http://www.w3.org/2000/svg" width="${dims.w}mm" height="${dims.h}mm" viewBox="0 0 ${dims.w} ${dims.h}"><rect x=".2" y=".2" width="${dims.w - .4}" height="${dims.h - .4}" rx="${dims.r}" ry="${dims.r}" fill="none" stroke="#111" stroke-width=".4"/></svg><p>Verify printed dimensions with a ruler. This draft does not include device-specific openings or details.</p><script>window.onload=()=>window.print()<\/script></body></html>`)
-    win.document.close()
-  }
-
-  return <div className="app-shell">
-    <header className="topbar">
-      <a className="brand" href="#"><span className="brand-mark"><ScanLine size={19}/></span><span>SKIN<span className="accent">FORGE</span><small>DEVICE SKIN LAB</small></span></a>
-      <nav><a href="#generator">Generator</a><a href="#workflow">How it works</a><a href="#accuracy">Accuracy</a></nav>
-      <a className="top-cta" href="#generator">Start creating <ArrowUpRight size={15}/></a>
-    </header>
-    <main>
-      <section className="hero">
-        <div>
-          <div className="eyebrow"><i/> FREE CREATOR WORKSPACE</div>
-          <h1>Make your device<br/><span>fit your vision.</span></h1>
-          <p className="hero-text">Turn laptop measurements into a clean, scalable skin outline. No tracing. No drawing. Enter the dimensions and let SkinForge build your starting template.</p>
-          <div className="hero-actions"><a className="primary-btn" href="#generator">Generate a cutout <ArrowUpRight size={17}/></a><a className="text-link" href="#workflow">Explore the process ↗</a></div>
-          <div className="stats"><div><b>01</b><small>MEASURE</small></div><div><b>02</b><small>GENERATE</small></div><div><b>03</b><small>EXPORT</small></div></div>
-        </div>
-        <div className="hero-visual"><div className="orbit"/><div className="laptop-art"><div className="lid">SF</div><div className="base"><span/><span/><span/><span/><span/><span/><span/><span/><span/><span/><span/><span/></div></div><div className="float-tag">VECTOR OUTLINE <b>LIVE</b></div></div>
-      </section>
-
-      <section id="generator" className="generator-section">
-        <div className="section-heading"><div><div className="eyebrow">THE CUTOUT ENGINE / 001</div><h2>Start with your <span>dimensions.</span></h2></div><p>Give us the panel size. We'll generate a dimensioned vector outline you can inspect and export.</p></div>
-        <div className="workspace">
-          <div className="form-panel">
-            <div className="panel-title"><b>01</b><div><h3>Device parameters</h3><p>Tell us what we're shaping.</p></div></div>
-            <label>MANUFACTURER</label>
-            <div className="select-wrap"><select value={brand} onChange={e=>setBrand(e.target.value)}><option>Other / not listed</option><option>HP</option><option>Dell</option><option>Lenovo</option><option>Apple</option><option>ASUS</option><option>Acer</option><option>Microsoft</option></select><ChevronDown size={15}/></div>
-            <label>MODEL NAME <small>OPTIONAL</small></label>
-            <input value={model} onChange={e=>setModel(e.target.value)} placeholder="e.g. ThinkPad T14 Gen 4"/>
-            <div className="field-row"><div><label>PANEL WIDTH</label><input type="number" min="1" value={width} onChange={e=>setWidth(e.target.value)} placeholder="e.g. 350"/></div><div><label>PANEL DEPTH</label><input type="number" min="1" value={depth} onChange={e=>setDepth(e.target.value)} placeholder="e.g. 240"/></div></div>
-            <div className="field-row"><div><label>UNITS</label><div className="unit-toggle"><button className={unit==='mm'?'active':''} onClick={()=>setUnit('mm')}>mm</button><button className={unit==='cm'?'active':''} onClick={()=>setUnit('cm')}>cm</button></div></div><div><label>CORNER RADIUS</label><input type="number" min="0" value={radius} onChange={e=>setRadius(e.target.value)}/></div></div>
-            <label>WHAT ARE YOU GENERATING?</label>
-            <div className="surface-options">
-              <button className={surface==='lid'?'selected':''} onClick={()=>setSurface('lid')}><b>Top cover</b><small>Screen lid exterior</small></button>
-              <button className={surface==='palmrest'?'selected':''} onClick={()=>setSurface('palmrest')}><b>Palm rest</b><small>Keyboard deck panel</small></button>
-              <button className={surface==='bottom'?'selected':''} onClick={()=>setSurface('bottom')}><b>Bottom panel</b><small>Underside exterior</small></button>
-            </div>
-            <button className="generate-btn" onClick={generate}><WandSparkles size={17}/> Generate cutout <ArrowUpRight size={17}/></button>
-            {error && <p className="error-msg">{error}</p>}
-            <p className="privacy-note"><ShieldCheck size={14}/> Measurements stay in this browser.</p>
-          </div>
-          <div className="preview-panel">
-            <div className="preview-top"><div><small>LIVE CANVAS</small><h3>Template preview</h3></div><span className={generated?'status ready':'status'}>{generated?'GENERATED':'AWAITING INPUT'}</span></div>
-            <div className="canvas"><div className="canvas-center">
-              {generated && dims ? <svg className="template-svg" viewBox={`0 0 ${dims.w + 80} ${dims.h + 80}`} role="img" aria-label="Generated laptop skin outline">
-                <defs><pattern id="dots" width="8" height="8" patternUnits="userSpaceOnUse"><circle cx="1" cy="1" r=".55" fill="#1b9fa6" opacity=".35"/></pattern></defs>
-                <rect x="40" y="40" width={dims.w} height={dims.h} rx={dims.r} fill="url(#dots)" stroke="#4be1d2" strokeWidth="1.2"/>
-                <path d={`M40 18 H${dims.w + 40} M18 40 V${dims.h + 40}`} stroke="#8aa6b5" strokeWidth=".7" fill="none"/>
-                <text x={dims.w/2+40} y="12" fill="#a9c4cf" fontSize="7" textAnchor="middle">{fmt(dims.w)} mm</text>
-                <text x="8" y={dims.h/2+40} fill="#a9c4cf" fontSize="7" textAnchor="middle" transform={`rotate(-90 8 ${dims.h/2+40})`}>{fmt(dims.h)} mm</text>
-              </svg> : <div className="empty-preview"><ScanLine size={30}/><b>Your cutout will appear here</b><span>Enter panel width and depth, then generate.</span></div>}
-            </div><span className="canvas-zoom">100% VIEW</span></div>
-            <div className="preview-meta"><div><small>DEVICE</small><b>{brand}{model ? ` / ${model}` : ''}</b></div><div><small>OUTPUT</small><b>{generated && dims ? `${fmt(dims.w)} × ${fmt(dims.h)} mm` : 'Not generated'}</b></div><div><small>GEOMETRY</small><b>{generated?'Rounded rectangle':'Awaiting dimensions'}</b></div></div>
-            <div className="export-row"><button disabled={!generated} onClick={exportSvg}><Download size={16}/> Export SVG</button><button disabled={!generated} onClick={printTemplate}>Print template <ArrowUpRight size={15}/></button></div>
-          </div>
-        </div>
-      </section>
-
-      <section id="workflow" className="workflow"><div className="eyebrow">A SIMPLE WORKFLOW / 002</div><h2>From dimensions to <span>direction.</span></h2><div className="workflow-grid"><article><Ruler/><small>01 / INPUT</small><h3>Set the scale</h3><p>Enter panel width, depth and corner radius using a consistent unit system.</p></article><article><Layers3/><small>02 / GENERATE</small><h3>Build the outline</h3><p>Create a vector starting shape with physical dimensions embedded in the export.</p></article><article><Sparkles/><small>03 / CREATE</small><h3>Make it yours</h3><p>Next: add artwork concepts, surface-aware previews and animated product showcases.</p></article></div></section>
-      <section id="accuracy" className="accuracy"><CircleHelp/><div><div className="eyebrow">PRECISION NOTE / READ BEFORE PRINTING</div><h3>A measured outline is a starting point — not a verified device fit.</h3><p>This version uses only the width, depth and corner radius you provide. It does not detect hinges, vents, logos, ports, openings or irregular edges from photos. Check the outline against your actual laptop and print at <b>100% / Actual size</b>. Never assume an unverified template is ready to cut.</p></div></section>
-    </main>
-    <footer><a className="brand" href="#">SKIN<span className="accent">FORGE</span></a><span>FREE TO CREATE. BUILT FOR MAKERS.</span><span>© 2026 SKINFORGE</span></footer>
-  </div>
+const presets = [
+ {id:'blue',name:'Electric blue',sub:'Chromatic · energetic',bg:'#123e8a',accent:'#65d9ff',word:'MAKE IT YOURS'},
+ {id:'aurora',name:'Aurora field',sub:'Atmospheric · soft',bg:'#174b5b',accent:'#a8ffe3',word:'FIND YOUR FLOW'},
+ {id:'mono',name:'Form / function',sub:'Minimal · editorial',bg:'#deded8',accent:'#262c32',word:'LESS, BUT BETTER'},
+ {id:'flora',name:'Botanical study',sub:'Organic · illustrated',bg:'#254c3a',accent:'#c4e7a4',word:'GROW IN COLOUR'},
+ {id:'cyber',name:'Circuit culture',sub:'Technical · luminous',bg:'#111b3e',accent:'#59f4e6',word:'FUTURE / FORM'},
+ {id:'sunset',name:'Afterglow',sub:'Warm · expressive',bg:'#783d65',accent:'#ffc17a',word:'OWN YOUR ORBIT'}
+]
+const animations=[['orbit','360° orbit','Slow product rotation'],['float','Floating reveal','Gentle lift and glow'],['zoom','Cinematic zoom','Move closer to the artwork'],['shine','Light sweep','A reflective highlight crosses the lid']]
+function App(){
+ const [model,setModel]=useState('ThinkPad T14 Gen 4'),[width,setWidth]=useState('315'),[depth,setDepth]=useState('227'),[radius,setRadius]=useState('5'),[unit,setUnit]=useState('mm'),[surface,setSurface]=useState('Top cover')
+ const [style,setStyle]=useState('blue'),[motion,setMotion]=useState('orbit'),[tab,setTab]=useState('Design'),[playing,setPlaying]=useState(false),[idea,setIdea]=useState('Deep blue abstract waves with fine electric-blue linework'),[photo,setPhoto]=useState('')
+ const fileRef=useRef<HTMLInputElement>(null)
+ const selected=presets.find(p=>p.id===style)||presets[0]
+ const w=Math.max(1,(Number(width)||1)*(unit==='cm'?10:1)),h=Math.max(1,(Number(depth)||1)*(unit==='cm'?10:1)),r=Math.max(0,(Number(radius)||0)*(unit==='cm'?10:1))
+ const exportSvg=()=>{
+  const svg='<svg xmlns="http://www.w3.org/2000/svg" width="'+w+'mm" height="'+h+'mm" viewBox="0 0 '+w+' '+h+'"><defs><linearGradient id="g"><stop stop-color="'+selected.bg+'"/><stop offset="1" stop-color="'+selected.bg+'" stop-opacity=".78"/></linearGradient><clipPath id="c"><rect width="'+w+'" height="'+h+'" rx="'+r+'"/></clipPath></defs><g clip-path="url(#c)"><rect width="'+w+'" height="'+h+'" fill="url(#g)"/><path d="M0 '+h*.72+' Q'+w*.3+' '+h*.1+' '+w*.56+' '+h*.64+' T'+w+' '+h*.35+'" fill="none" stroke="'+selected.accent+'" stroke-width="3" opacity=".8"/><path d="M0 '+h*.82+' Q'+w*.3+' '+h*.2+' '+w*.56+' '+h*.73+' T'+w+' '+h*.47+'" fill="none" stroke="#fff" stroke-width="1" opacity=".5"/><rect x="1" y="1" width="'+(w-2)+'" height="'+(h-2)+'" rx="'+Math.max(0,r-1)+'" fill="none" stroke="'+selected.accent+'" stroke-opacity=".5"/></g></svg>'
+  const url=URL.createObjectURL(new Blob([svg],{type:'image/svg+xml'}));const a=document.createElement('a');a.href=url;a.download='skinforge-skin-template.svg';a.click();URL.revokeObjectURL(url)
+ }
+ const loadPhoto=(f?:File)=>{if(!f)return;const reader=new FileReader();reader.onload=()=>setPhoto(String(reader.result));reader.readAsDataURL(f)}
+ return <div className="app-shell">
+  <header className="topbar"><a className="brand" href="#"><span className="brand-mark"><Layers3 size={19}/></span><span>skinforge<span className="brand-dot">.</span><small>THE LAPTOP SKIN STUDIO</small></span></a><nav><a className="active" href="#studio">Studio</a><a href="#templates">Templates</a><a href="#process">How it works</a></nav><span className="free-pill">● FREE CREATOR</span></header>
+  <main>
+   <section className="hero"><div><div className="eyebrow">YOUR DEVICE. YOUR CANVAS.</div><h1>Make your laptop<br/><em>unmistakably yours.</em></h1><p>Design a skin that feels like you. Start with your device dimensions, explore creative directions, then see your idea come to life on a laptop.</p><div className="hero-points"><span>✓ Free to create</span><span>✓ Live product preview</span><span>✓ Printable SVG</span></div></div><div className="hero-visual"><div className="orbit-ring"/><div className="hero-device"><div className="hero-device-lid"><small>SKINFORGE / 001</small><b>MAKE<br/>IT<br/>YOURS.</b><i/></div><div className="hero-device-base"/></div><div className="hero-stamp">DESIGN SYSTEM / 001 <span>● LIVE CANVAS</span></div></div></section>
+   <section id="studio" className="studio-section"><div className="section-head"><div><div className="eyebrow">01 / THE CREATIVE WORKSPACE</div><h2>Your skin studio</h2><p>Shape the canvas. Find your style. See it come together.</p></div><span className="step-count">01 — 03</span></div>
+    <div className="studio-grid"><aside className="controls"><div className="tabs"><button className={tab==='Design'?'chosen':''} onClick={()=>setTab('Design')}><WandSparkles size={15}/> Design</button><button className={tab==='Device'?'chosen':''} onClick={()=>setTab('Device')}><ScanLine size={15}/> Device</button><button className={tab==='Motion'?'chosen':''} onClick={()=>setTab('Motion')}><Move3D size={15}/> Motion</button></div>
+     {tab==='Device'?<div className="control-content"><div className="micro-heading">DEVICE SETUP</div><label>DEVICE MODEL <span>OPTIONAL</span><input value={model} onChange={e=>setModel(e.target.value)} placeholder="e.g. ThinkPad T14 Gen 4"/></label><div className="two-fields"><label>PANEL WIDTH<input type="number" value={width} onChange={e=>setWidth(e.target.value)}/></label><label>PANEL DEPTH<input type="number" value={depth} onChange={e=>setDepth(e.target.value)}/></label></div><div className="unit-line">MEASUREMENT UNIT <div><button className={unit==='mm'?'on':''} onClick={()=>setUnit('mm')}>mm</button><button className={unit==='cm'?'on':''} onClick={()=>setUnit('cm')}>cm</button></div></div><label>CORNER RADIUS<input type="number" value={radius} onChange={e=>setRadius(e.target.value)}/></label><label>SURFACE<select value={surface} onChange={e=>setSurface(e.target.value)}><option>Top cover</option><option>Palm rest</option><option>Bottom panel</option></select></label><button className="photo-upload" onClick={()=>fileRef.current?.click()}><ImagePlus size={19}/><b>Add device photos</b><small>Top view, underside or side view · JPG / PNG</small></button><input ref={fileRef} type="file" accept="image/*" hidden onChange={e=>loadPhoto(e.target.files?.[0])}/>{photo&&<p className="success-note"><Check size={14}/> Reference photo added</p>}<p className="disclaimer">Dimensions create a scaled panel outline. Ports, hinges, vents and other device-specific openings need verified measurements before manufacturing.</p></div>
+     :tab==='Motion'?<div className="control-content"><div className="micro-heading">PRODUCT ANIMATION</div><p className="intro-copy">Choose how your finished skin should move in its showcase.</p><div className="choice-list">{animations.map(a=><button className={'choice '+(motion===a[0]?'selected':'')} key={a[0]} onClick={()=>setMotion(a[0])}><Move3D size={17}/><span><b>{a[1]}</b><small>{a[2]}</small></span>{motion===a[0]&&<Check size={15}/>}</button>)}</div><p className="notice">Live browser animation preview. GIF and MP4 rendering are not connected yet.</p><button className="outline-button full" onClick={()=>setPlaying(!playing)}><Play size={15}/>{playing?'Stop animation':'Preview animation'}</button></div>
+     :<div className="control-content"><div className="micro-heading">CHOOSE A CREATIVE DIRECTION <Sparkles size={15}/></div><p className="intro-copy">Choose a starting style. You can change the direction at any time.</p><div className="preset-list">{presets.map(p=><button className={'preset '+(style===p.id?'selected':'')} key={p.id} onClick={()=>setStyle(p.id)}><i style={{background:p.bg}}><span style={{background:p.accent}}/></i><span><b>{p.name}</b><small>{p.sub}</small></span>{style===p.id&&<Check size={15}/>}</button>)}</div><label className="idea-label">DESCRIBE YOUR OWN IDEA<textarea rows={3} value={idea} onChange={e=>setIdea(e.target.value)} placeholder="Describe colours, patterns, mood or inspiration..."/></label><p className="disclaimer">Your prompt is saved as creative direction. AI artwork generation is a future integration.</p></div>}
+    </aside>
+    <div className="preview-panel"><div className="preview-top"><span><i/> LIVE CANVAS <b>/</b> {surface.toUpperCase()}</span><div><button title="Preview animation" onClick={()=>setPlaying(!playing)}><Play size={15}/></button><button title="Reset" onClick={()=>setPlaying(false)}><RotateCcw size={15}/></button><button title="Download SVG" onClick={exportSvg}><Download size={15}/></button></div></div><div className={'preview-stage '+(playing?'playing':'')+' motion-'+motion}><div className="stage-grid"/><div className="stage-topline">PRODUCT PREVIEW <span>01 — 03</span></div><div className="laptop-mockup"><div className="lid-frame"><div className="skin-art" style={{background:'linear-gradient(135deg,'+selected.bg+',#111d30)'}}>{photo&&<img src={photo} alt="Device reference"/>}<span>SKINFORGE / STUDIO</span><b>{selected.word}</b><i/></div><div className="webcam"/></div><div className="hinge"/><div className="keyboard-base"><div className="keys"/><div className="trackpad"/></div></div><div className="applied-tag">● DESIGN APPLIED</div><div className="stage-bottomline"><span>PREVIEW ONLY · NOT TO SCALE</span><span>01 / TOP COVER</span></div></div><div className="preview-info"><div><b>{selected.name}</b><small>{selected.sub}</small></div><div><b>{w} × {h} mm</b><small>ROUNDED PANEL · {r} MM RADIUS</small></div></div><div className="export-row"><div><Download size={18}/><span><b>Ready to export?</b><small>Download a vector panel artwork at physical dimensions.</small></span></div><button className="primary-button" onClick={exportSvg}><ArrowDownToLine size={16}/> Download SVG</button></div></div></div>
+   </section>
+   <section id="templates" className="templates-section"><div className="section-head"><div><div className="eyebrow">02 / EXPLORE THE COLLECTION</div><h2>Find your visual language.</h2><p>Choose a direction to load it into your canvas.</p></div><a className="text-link" href="#studio">OPEN STUDIO <ArrowRight size={15}/></a></div><div className="template-grid">{presets.map((p,i)=><button className="template-card" key={p.id} onClick={()=>{setStyle(p.id);setTab('Design');document.getElementById('studio')?.scrollIntoView({behavior:'smooth'})}}><div className={'template-art art-'+p.id} style={{background:p.bg}}><small>0{i+1} / SKIN STUDY</small><b style={{color:p.accent}}>{p.word}</b><i style={{borderColor:p.accent}}/></div><div className="template-caption"><span><b>{p.name}</b><small>{p.sub}</small></span><ArrowRight size={16}/></div></button>)}</div></section>
+   <section id="process" className="process-section"><div className="eyebrow">03 / FROM IDEA TO OBJECT</div><h2>A better fit. A better finish.</h2><div className="process-grid"><div><small>01</small><b>Measure your device</b><p>Enter panel dimensions and corner radius. Add reference photos to guide future device-specific geometry.</p></div><div><small>02</small><b>Make it yours</b><p>Choose a visual direction, describe your idea and explore the look on a laptop mockup.</p></div><div><small>03</small><b>Take it to print</b><p>Export the scaled SVG artwork. Verify every edge and opening against your actual device before cutting.</p></div></div></section>
+  </main><footer><a className="brand" href="#"><span className="brand-mark"><Layers3 size={18}/></span><span>skinforge<span className="brand-dot">.</span><small>THE LAPTOP SKIN STUDIO</small></span></a><span>MAKE SPACE FOR YOUR STYLE.　© 2026 SKINFORGE</span></footer>
+ </div>
 }
 export default App
