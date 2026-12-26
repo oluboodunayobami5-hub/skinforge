@@ -1,27 +1,23 @@
 # SkinForge
 
-A free laptop-skin template creator built with React, TypeScript and Vite.
+A free laptop-skin creative studio built with React, TypeScript and Vite.
 
 ## Run in GitHub Codespaces
-```bash
-npm install
-npm run dev
-```
+
+    npm install
+    npm run dev
+
 Open forwarded port **5173**.
 
-## Current features
-- Responsive futuristic interface.
-- Enter panel width, depth, unit and corner radius.
-- Choose top cover, palm rest or bottom panel.
-- Live dimensioned SVG preview.
-- Download a physical-size SVG and open a print view.
+## Included
+- Responsive futuristic laptop-skin studio.
+- Device dimensions, units, corner radius and surface selection.
+- Six visual design directions and a custom creative brief field.
+- Live laptop product mockup and four browser animation previews.
+- Optional reference-photo upload for the mockup.
+- SVG export at the entered panel dimensions.
 
-## Accuracy
-This initial generator creates a measured rounded-rectangle outline only. It does not infer device-specific hinges, vents, ports, speakers, logos or irregular geometry from photos. Verify the outline against the actual device and print at 100% / Actual size before using it.
+## Accuracy and feature boundaries
+The current SVG is a scaled rounded panel with decorative artwork. It is not a verified device-specific cutting file. Ports, hinges, vents, speaker holes, keyboard openings, trackpad geometry and other openings are not inferred from a model name or photo. Confirm all geometry against the actual device before manufacturing.
 
-## Planned development
-1. Photo upload and guided scale calibration.
-2. Device-specific geometry and cut exclusions.
-3. Verified device profiles and separate surface templates.
-4. Design suggestions and artwork placement.
-5. 3D preview and animation.
+The photo upload currently displays a reference image in the preview; it does not perform computer-vision measurement. Text prompts are creative direction only; AI artwork generation is not connected. Animation previews run in the browser; MP4/GIF rendering is not connected.
